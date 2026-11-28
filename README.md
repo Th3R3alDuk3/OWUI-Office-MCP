@@ -2,7 +2,7 @@
 
 [![App image](https://github.com/Th3R3alDuk3/OWUI-Office-MCP/actions/workflows/app.yml/badge.svg)](https://github.com/Th3R3alDuk3/OWUI-Office-MCP/actions/workflows/app.yml)
 [![Python](https://img.shields.io/badge/python-3.14%2B-blue)](pyproject.toml)
-[![OpenWebUI](https://img.shields.io/badge/OpenWebUI-%E2%89%A5%200.12.5-blue)](https://github.com/open-webui/open-webui)
+[![OpenWebUI](https://img.shields.io/badge/OpenWebUI-%E2%89%A5%200.13.5-blue)](https://github.com/open-webui/open-webui)
 [![License](https://img.shields.io/github/license/Th3R3alDuk3/OWUI-Office-MCP)](LICENSE)
 
 > Office documents for OpenWebUI via MCP.
@@ -17,7 +17,7 @@ in OpenWebUI.
 ## 🚀 Setup
 
 Requires Docker with Compose on Linux; full confinement of OfficeCLI needs
-Linux 6.7 or newer.
+Linux 7.2 or newer.
 
 1. Configure:
 
@@ -42,7 +42,7 @@ Linux 6.7 or newer.
 
    The server listens on port 8000.
 
-3. Connect OpenWebUI 0.12.5 or newer, signing users in through the same
+3. Connect OpenWebUI 0.13.5 or newer, signing users in through the same
    Keycloak realm: add an **MCP** tool server at
    `http://<host>:8000/mcp` with auth **OAuth**, assign it to models and
    set their **Function Calling** to **Native**. Previews reach the model as
@@ -58,6 +58,28 @@ user's OpenWebUI token, so OpenWebUI needs
 `ENABLE_OAUTH_TOKEN_EXCHANGE=true` and `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS`
 set to its client ID; Keycloak then has to add that client to the token's
 audience (audience mapper). Use a TLS reverse proxy outside a trusted network.
+
+### Context window
+
+OpenWebUI resends every tool result with each model call, so long edits fill
+the context. OpenWebUI's context compaction handles that, also between tool
+calls; `/status` in a chat shows how full it is. An example for models with
+the common 131k window:
+
+```bash
+ENABLE_CONTEXT_COMPACTION=true
+CONTEXT_COMPACTION_TOKEN_THRESHOLD=100000   # ~75 % of the smallest window
+CONTEXT_COMPACTION_TOKEN_CAP=100000         # ~75 % of the largest window
+CONTEXT_COMPACTION_RETENTION_PERCENTAGE=40  # recent messages kept verbatim
+```
+
+The other ~30k tokens hold one more tool step and the reply; `run_commands`
+answers stop at 100 KB, about 25k tokens. Lower thresholds compact more
+often, and the model rereads what the summary dropped. Models with a larger
+window raise the threshold up to the cap with the advanced param
+`compact_token_threshold`. Attachments under `RAG_FULL_TEXT_THRESHOLD`
+characters (default 50,000) also enter the chat as full text; the server
+reads them itself, so a lower value saves context.
 
 ### Without Docker
 
@@ -96,7 +118,7 @@ index.
 |---|---|
 | `list_templates` | Stored templates with their format and, for PPTX, their slide masters |
 | `start_project` | Project from a stored template or an attached file: its design only, or the file as it is |
-| `get_reference` | OfficeCLI reference for an element, a verb or both |
+| `get_reference` | OfficeCLI reference of an element, optionally only one verb's props |
 | `run_commands` | One atomic batch of OfficeCLI commands; reads return their output |
 | `preview_project` | The document as thumbnails, or one slide or page, as an image |
 | `export_project` | Upload the document to OpenWebUI as a download; again after later edits |
@@ -137,8 +159,8 @@ user, OfficeCLI processes, memory and timeouts.
   projects and exports belong to the OpenWebUI account it is exchanged for,
   so only that user and OpenWebUI admins reach them.
 - **Isolation:** every OfficeCLI run starts through landrun and is confined by
-  Landlock to its scratch directory, read-only system paths and no TCP; UDP
-  stays open until Landlock ABI 10 (Linux 7.2) reaches landrun.
+  Landlock to its scratch directory, read-only system paths and no network,
+  as far as the kernel supports it: TCP from Linux 6.7, UDP from 7.2.
   `OFFICECLI_MAX_MEMORY` bounds its heap, so a pathological document kills
   its own run.
 - **Commands:** OfficeCLI validates the batch itself; its batch verbs work

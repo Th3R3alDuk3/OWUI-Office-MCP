@@ -11,7 +11,6 @@ from time import perf_counter
 
 from fastmcp.exceptions import ToolError
 from fastmcp.utilities.logging import get_logger
-from pydantic import JsonValue
 
 from config import settings
 
@@ -107,7 +106,11 @@ async def _execute(
     return (
         process.returncode,
         stdout.decode(errors="replace"),
-        stderr.decode(errors="replace"),
+        # landrun warns on every run about rules this kernel cannot enforce.
+        "".join(
+            line for line in stderr.decode(errors="replace").splitlines(True)
+            if not line.startswith("[landrun:warn]")
+        ),
     )
 
 
@@ -196,24 +199,19 @@ async def screenshot(
 async def lookup_reference(
     document_format: str,
     topic: str,
-) -> JsonValue:
+) -> str:
 
+    # The text form honors a verb filter and is smaller than `--json`.
     with TemporaryDirectory(prefix="oc-") as temp:
         returncode, stdout, stderr = await _execute(
-            "help", document_format, *topic.split(), "--json",
+            "help", document_format, *topic.split(),
             cwd=Path(temp),
             temp=Path(temp),
         )
 
     if returncode:
-        detail = (stderr or stdout).strip()
-        # The error envelope may suggest a topic ("Did you mean: chart?").
-        with suppress(ValueError, KeyError, TypeError):
-            detail = loads(detail)["error"]["error"]
+        # The error may suggest a topic ("Did you mean: chart?").
+        detail = (stderr or stdout).strip().removeprefix("Error: ")
         raise ToolError(f"No reference for '{topic}'. {detail}")
 
-    try:
-        return loads(stdout)
-    except JSONDecodeError:
-        # Verb overviews are plain text.
-        return stdout.strip()
+    return stdout.strip()

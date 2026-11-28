@@ -1,4 +1,3 @@
-from json import loads
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -127,9 +126,9 @@ class Command(BaseModel):
 
     command: Annotated[str, StringConstraints(to_lower=True)] = Field(
         description=(
-            "OfficeCLI verb, e.g. add, set, remove, move, swap, import, get, "
-            "query, view, validate, raw. Its arguments are sibling fields as in "
-            "an OfficeCLI batch: parent, path, type, props, selector, mode, ..."
+            "OfficeCLI verb, e.g. add, set, remove, move, import or a read; "
+            "its arguments are sibling fields as in an OfficeCLI batch: "
+            "parent, path, type, props, selector, mode, ..."
         ),
     )
 
@@ -138,10 +137,7 @@ def _as_list(
     value: object,
 ) -> object:
 
-    # The array may arrive as a JSON string or a single command.
-    if isinstance(value, str):
-        value = loads(value)
-
+    # A single command may arrive without its list.
     return [value] if isinstance(value, dict) else value
 
 

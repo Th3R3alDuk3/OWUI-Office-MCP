@@ -78,13 +78,11 @@ async def _admitted(
     name="list_templates",
     description=(
         "List the stored templates with their format and, for PPTX, their "
-        "slide masters. Use this when the user did not attach a file, then "
-        "pick one of the format the user wants for `start_project`; for a "
-        "PPTX template with several `slide_masters`, also pass the one the "
-        "user named. If several could fit and the user named none, ask the "
-        "user instead of guessing, template and slide master in one question. "
-        "With none stored, ask the administrator to add some, or ask the user "
-        "to attach a file whose design to use."
+        "slide masters. Use it when the user attached no file, then pick a "
+        "template of the wanted format and, for PPTX, the slide master the "
+        "user named. If several fit and the user named none, ask in one "
+        "question instead of guessing. With none stored, ask the user to "
+        "attach a file whose design to use."
     ),
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
@@ -110,25 +108,22 @@ async def list_templates() -> TemplateList:
 @tool(
     name="start_project",
     description=(
-        "Start a project from a design: a stored template (`template_name`) or "
-        "an attached file (`file_id`), exactly one. Of an attached file only the "
-        "design is used and its slides or body text are dropped, unless "
-        "`keep_content` is true; the attachment itself never changes. A PPTX "
-        "project is bound to one slide master: with several, pass "
-        "`slide_master`; without it the call lists them."
+        "Start a project from a stored template (`template_name`) or an "
+        "attached file (`file_id`), exactly one. Of an attached file only the "
+        "design is used unless `keep_content`; the attachment never changes."
     ),
     annotations=ToolAnnotations(destructive_hint=False, open_world_hint=True),
 )
 async def start_project(
     template_name: Annotated[str | None, Field(
         default=None,
-        description="Stored template from `list_templates`.",
+        description="From `list_templates`.",
     )],
     file_id: Annotated[str | None, Field(
         default=None,
         pattern=r"^[A-Za-z0-9-]{1,64}$",
         description=(
-            "OpenWebUI file ID of the attached file; never a template name, "
+            "OpenWebUI file ID of the attachment; never a template name, "
             "never invented."
         ),
     )],
@@ -136,15 +131,15 @@ async def start_project(
         default=False,
         description=(
             "Edit the attached file as it is instead of using only its "
-            "design. Workbooks keep their content either way."
+            "design; workbooks keep their content either way."
         ),
     )],
     slide_master: Annotated[int | None, Field(
         default=None,
         ge=1,
         description=(
-            "PPTX only: index of the slide master the project is bound to. "
-            "Required when the design has several slide masters."
+            "PPTX: index of the slide master the project is bound to; "
+            "required with several, the call lists them when missing."
         ),
     )],
     token: Annotated[AccessToken, CurrentAccessToken()],
@@ -221,10 +216,9 @@ async def start_project(
 @tool(
     name="get_reference",
     description=(
-        "Look up the OfficeCLI reference (its `help`) of a format: an "
-        "element (e.g. `chart`, `placeholder`, `table`), a verb (e.g. `add`) "
-        "or both (e.g. `add picture`). An element's reference lists its "
-        "paths, props and aliases."
+        "Look up OfficeCLI's reference (`help`) of a format. An element "
+        "lists its paths, props and aliases; a verb in front keeps only the "
+        "props of that verb; a verb alone lists its elements."
     ),
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
@@ -234,10 +228,10 @@ async def get_reference(
     )],
     topic: Annotated[str, Field(
         pattern=r"^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)?$",
-        description="Element and/or verb, e.g. `chart` or `add picture`.",
+        description="Element, verb or both, e.g. `chart` or `add chart`.",
     )],
     user_id: Annotated[str, TokenClaim("sub")],
-) -> JsonValue:
+) -> str:
 
     async with _admitted(user_id):
         return await lookup_reference(format, topic)
@@ -263,11 +257,10 @@ def _strip_src_keys(
 @tool(
     name="run_commands",
     description=(
-        "Apply one atomic batch of OfficeCLI commands: if one fails, nothing is "
-        "applied and its error comes back with the command index. Each command "
-        "names its verb in `command` as in an OfficeCLI batch; reads (get, "
-        "query, view, validate, raw) return their output in `results`. Send a "
-        "whole step as one batch, not command by command."
+        "Apply one atomic batch of OfficeCLI commands, a whole step at once: "
+        "if one fails, nothing is applied and its error names the command "
+        "index. Reads (get, query, view, validate, raw) return their output "
+        "in `results`."
     ),
     annotations=ToolAnnotations(destructive_hint=True, open_world_hint=True),
 )
@@ -315,11 +308,9 @@ async def run_commands(
 @tool(
     name="preview_project",
     description=(
-        "Render the project as an image: the whole document as thumbnails, or "
-        "one slide (PPTX) or page (DOCX) in full size; XLSX shows the first "
-        "sheet. Check it for overflowing or overlapping content, empty "
-        "placeholders and broken layouts. Use it after building or larger "
-        "edits, not after every change."
+        "Render the project as an image to check it for overflowing or "
+        "overlapping content, empty placeholders and broken layouts. Use it "
+        "after building or larger edits, not after every change."
     ),
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
@@ -332,8 +323,8 @@ async def preview_project(
         default=None,
         ge=1,
         description=(
-            "Slide or page number for one page in full size; omit for all "
-            "slides or pages as thumbnails, and always for XLSX."
+            "Slide (PPTX) or page (DOCX) in full size; omit for thumbnails "
+            "of all, and always for XLSX, which shows its first sheet."
         ),
     )],
     token: Annotated[AccessToken, CurrentAccessToken()],
@@ -364,12 +355,11 @@ async def preview_project(
 @tool(
     name="export_project",
     description=(
-        "Upload the project's document to OpenWebUI for the user. Call it "
-        "once the user's request is fully applied, not after each change; run "
-        "`validate` first if in doubt. Then show the file by passing its `path` "
-        "to `display_file` if available; otherwise give the user the Markdown "
-        "link `[name](path)`. The project stays editable; export it again "
-        "after later edits."
+        "Upload the document to OpenWebUI for the user once the request is "
+        "fully applied, not after each change (`validate` first if in "
+        "doubt). Then pass its `path` to `display_file` if available, "
+        "otherwise give the Markdown link `[name](path)`. The project stays "
+        "editable; export again after later edits."
     ),
     annotations=ToolAnnotations(destructive_hint=False, open_world_hint=True),
 )

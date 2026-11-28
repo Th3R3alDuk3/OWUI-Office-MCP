@@ -11,12 +11,12 @@ from tools import TOOLS
 INSTRUCTIONS = (
     "Creates and edits PowerPoint, Word and Excel files from a stored template "
     "or an attached file, faithful to its design. Workflow: `list_templates` "
-    "unless the user attached a file, `start_project`, `run_commands` in few "
-    "batches of whole steps, `preview_project` after building, "
-    "`export_project` once at the end. Every tool result stays in the "
-    "conversation, so read narrowly: `view` (outline, text, issues) for an "
-    "overview, `get` on one path with a small `depth`, `query` with a narrow "
-    "selector, `get_reference` only for props the hints leave open."
+    "unless a file is attached, `start_project`, `run_commands` in few "
+    "whole-step batches, `preview_project` after building, `export_project` "
+    "at the end. Every tool result stays in the chat, so read narrowly: "
+    "`view` (outline, text, issues), `get` on one path with a small `depth`, "
+    "`query` with a narrow selector, `get_reference` with a verb (e.g. "
+    "`add chart`) only for props the hints leave open."
 )
 
 MAX_RESPONSE_BYTES = 100_000
