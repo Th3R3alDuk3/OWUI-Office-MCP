@@ -30,7 +30,7 @@ mcp = FastMCP(
         algorithm="RS256",
     ),
     middleware=[
-        RateLimitingMiddleware(
+        *([RateLimitingMiddleware(
             max_requests_per_second=settings.rate_limit_rps,
             burst_capacity=settings.rate_limit_burst,
             # Keycloak access tokens carry the user in the `sub` claim.
@@ -38,7 +38,7 @@ mcp = FastMCP(
                 token.claims.get("sub", "anonymous")
                 if (token := get_access_token()) else "anonymous"
             ),
-        ),
+        )] if settings.rate_limit_rps else []),
         ResponseLimitingMiddleware(
             max_size=MAX_RESPONSE_BYTES,
             truncation_suffix=(
