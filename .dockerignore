@@ -4,7 +4,7 @@
 !uv.lock
 !main.py
 !config.py
-!models/
+!schemas/
 !services/
 !tools/
 !templates/

@@ -17,7 +17,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field, JsonValue
 
 from config import settings
-from models.office import (
+from schemas.office import (
     Commands,
     CommandsResult,
     ExportFile,

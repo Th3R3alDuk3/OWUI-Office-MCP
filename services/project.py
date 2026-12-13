@@ -13,7 +13,7 @@ from fastmcp.exceptions import ToolError
 from fastmcp.utilities.logging import get_logger
 from pydantic import ValidationError
 
-from models.office import AnyInventory, PptxInventory
+from schemas.office import AnyInventory, PptxInventory
 from services import docx, pptx, xlsx
 from services.image import shrink_image
 from services.officecli import LANDLOCK_ABI, READ_COMMANDS, run_batch

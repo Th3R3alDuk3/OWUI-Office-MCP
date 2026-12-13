@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastmcp.exceptions import ToolError
 
-from models.office import Layout, PptxInventory, SlideMaster
+from schemas.office import Layout, PptxInventory, SlideMaster
 from services.officecli import run_batch, screenshot
 
 FORMAT = "pptx"

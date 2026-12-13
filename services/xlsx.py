@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from models.office import Sheet, XlsxInventory
+from schemas.office import Sheet, XlsxInventory
 from services.officecli import run_batch, screenshot
 
 FORMAT = "xlsx"

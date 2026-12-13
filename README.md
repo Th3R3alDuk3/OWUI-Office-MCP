@@ -2,7 +2,7 @@
 
 [![App image](https://github.com/Th3R3alDuk3/OWUI-Office-MCP/actions/workflows/app.yml/badge.svg)](https://github.com/Th3R3alDuk3/OWUI-Office-MCP/actions/workflows/app.yml)
 [![Python](https://img.shields.io/badge/python-3.14%2B-blue)](pyproject.toml)
-[![OpenWebUI](https://img.shields.io/badge/OpenWebUI-%E2%89%A5%200.13.5-blue)](https://github.com/open-webui/open-webui)
+[![OpenWebUI](https://img.shields.io/badge/OpenWebUI-%E2%89%A5%200.13.4-blue)](https://github.com/open-webui/open-webui)
 [![License](https://img.shields.io/github/license/Th3R3alDuk3/OWUI-Office-MCP)](LICENSE)
 
 > Office documents for OpenWebUI via MCP.
@@ -42,7 +42,7 @@ Linux 7.2 or newer.
 
    The server listens on port 8000.
 
-3. Connect OpenWebUI 0.13.5 or newer, signing users in through the same
+3. Connect OpenWebUI 0.13.4 or newer, signing users in through the same
    Keycloak realm: add an **MCP** tool server at
    `http://<host>:8000/mcp` with auth **OAuth**, assign it to models and
    set their **Function Calling** to **Native**. Previews reach the model as
@@ -77,7 +77,7 @@ The other ~30k tokens hold one more tool step and the reply; `run_commands`
 answers stop at 100 KB, about 25k tokens. Lower thresholds compact more
 often, and the model rereads what the summary dropped. Models with a larger
 window raise the threshold up to the cap with the advanced param
-`compact_token_threshold`. Attachments under `RAG_FULL_TEXT_THRESHOLD`
+`compact_token_threshold`. Attachments under `RAG_FULL_TEXT_CHAR_THRESHOLD`
 characters (default 50,000) also enter the chat as full text; the server
 reads them itself, so a lower value saves context.
 
@@ -189,7 +189,7 @@ user, OfficeCLI processes, memory and timeouts.
 
 - [`main.py`](main.py) - FastMCP server: auth, rate and response limits, lifespan, tools
 - [`config.py`](config.py) - settings, read from `.env`
-- [`models/office.py`](models/office.py) - the command shape, inventories and results
+- [`schemas/office.py`](schemas/office.py) - the command shape, inventories and results
 - [`services/owui.py`](services/owui.py) - OpenWebUI token exchange and files
 - [`services/officecli.py`](services/officecli.py) - OfficeCLI runs under landrun
 - [`services/image.py`](services/image.py) - attached images: shrunk and stripped of metadata

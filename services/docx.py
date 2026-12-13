@@ -3,7 +3,7 @@ from xml.etree.ElementTree import fromstring
 
 from fastmcp.exceptions import ToolError
 
-from models.office import DocxInventory
+from schemas.office import DocxInventory
 from services.officecli import run_batch, screenshot
 
 FORMAT = "docx"

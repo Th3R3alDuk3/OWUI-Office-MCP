@@ -5,7 +5,7 @@ from json import dumps
 
 from fastmcp.exceptions import ToolError
 
-from models.office import Command
+from schemas.office import Command
 
 _SOURCE_PROPS = {"src", "path", "image"}
 _FILE_REFERENCE = re.compile(r"file:[A-Za-z0-9-]{1,64}")
