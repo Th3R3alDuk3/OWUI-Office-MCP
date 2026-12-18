@@ -57,7 +57,9 @@ claim names the user. For OpenWebUI's files the server exchanges it for the
 user's OpenWebUI token, so OpenWebUI needs
 `ENABLE_OAUTH_TOKEN_EXCHANGE=true` and `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS`
 set to its client ID; Keycloak then has to add that client to the token's
-audience (audience mapper). Use a TLS reverse proxy outside a trusted network.
+audience (audience mapper). `ENABLE_BEARER_SESSIONS` must stay on (the
+default), and with `ENABLE_MFA` set `MFA_ALLOW_OAUTH_BYPASS=true`. Use a TLS
+reverse proxy outside a trusted network.
 
 ### Context window
 

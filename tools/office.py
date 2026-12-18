@@ -279,7 +279,7 @@ async def run_commands(
     )],
     token: Annotated[AccessToken, CurrentAccessToken()],
     user_id: Annotated[str, TokenClaim("sub")],
-) -> CommandsResult:
+) -> ToolResult:
 
     async with (
         _admitted(user_id),
@@ -296,13 +296,16 @@ async def run_commands(
                     command.setdefault("compact", True)
         results = await apply_batch(project, batch)
 
-    return CommandsResult(
+    output = CommandsResult(
         results=[_strip_src_keys(result.get("output")) for result in results],
         warnings=[
             f"Command {result['index']}: {warning['message']}"
             for result in results for warning in result.get("warnings", [])
         ],
     )
+
+    # Text only, or the response limit counts the result twice.
+    return ToolResult(content=output.model_dump_json())
 
 
 @tool(
@@ -337,7 +340,10 @@ async def preview_project(
     ):
         image = await project.module.preview(project.document, page)
 
-    subject = f"Page {page}" if page else "The whole document"
+    if project.module.FORMAT == "xlsx":
+        subject = "The first sheet"
+    else:
+        subject = f"Page {page}" if page else "The whole document"
 
     # OpenWebUI shows the image to the user and, with Vision on, the model.
     return ToolResult(content=[
